@@ -21,7 +21,8 @@ COPY backend/ ./
 COPY shared/ ./src/shared/
 # gen-version 需要 CHANGELOG.md（不存在时生成 fallback 版本号）
 COPY CHANGELOG.md ./CHANGELOG.md
-RUN node scripts/gen-version.js backend/src/version.ts && npx tsc
+COPY scripts/gen-version.js ./scripts/gen-version.js
+RUN BACKEND_SRC=/app/src node scripts/gen-version.js backend && npx tsc
 
 # ---------- Runtime ----------
 FROM node:24-alpine
