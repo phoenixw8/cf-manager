@@ -20,13 +20,20 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY backend/ ./
 # shared/catalogValidator.ts 被 backend 直接引用，需拷入 src/shared
 COPY shared/ ./src/shared/
+# sync-shared 目标位置：backend 代码从 src/data 与 src/services 引用共享文件
+COPY shared/model-pricing.json ./src/data/model-pricing.json
+COPY shared/catalog.schema.json ./src/services/catalog.schema.json
+COPY shared/catalogValidator.ts ./src/services/catalogValidator.ts
+# gen-catalog-validator 从仓库根 shared/ 读取 schema（脚本以 scripts/ 上级为根）
+COPY shared/catalog.schema.json ./shared/catalog.schema.json
+COPY scripts/gen-catalog-validator.js ./scripts/gen-catalog-validator.js
 # gen-version 需要仓库根 CHANGELOG.md（缺失时生成 fallback 版本号）
 COPY CHANGELOG.md ./CHANGELOG.md
 # gen-version 脚本在仓库根 scripts/（COPY backend/ ./ 不包含它）
 COPY scripts/gen-version.js ./scripts/gen-version.js
 # 脚本用法：node scripts/gen-version.js <target>，Docker 构建时 backend 源码在 /app/src
 ENV BACKEND_SRC=/app/src
-RUN node scripts/gen-version.js backend && npx tsc
+RUN node scripts/gen-version.js backend && CATALOG_VALIDATOR_OUT=/app/src/services/catalogValidate.generated.ts node scripts/gen-catalog-validator.js && npx tsc
 
 # ---------- Runtime ----------
 FROM node:24-alpine
