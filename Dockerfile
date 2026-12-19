@@ -18,11 +18,15 @@ RUN --mount=type=cache,target=/var/cache/apk apk add --no-cache python3 make g++
 COPY backend/package.json backend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY backend/ ./
+# shared/catalogValidator.ts 被 backend 直接引用，需拷入 src/shared
 COPY shared/ ./src/shared/
-# gen-version 需要 CHANGELOG.md（不存在时生成 fallback 版本号）
+# gen-version 需要仓库根 CHANGELOG.md（缺失时生成 fallback 版本号）
 COPY CHANGELOG.md ./CHANGELOG.md
+# gen-version 脚本在仓库根 scripts/（COPY backend/ ./ 不包含它）
 COPY scripts/gen-version.js ./scripts/gen-version.js
-RUN BACKEND_SRC=/app/src node scripts/gen-version.js backend && npx tsc
+# 脚本用法：node scripts/gen-version.js <target>，Docker 构建时 backend 源码在 /app/src
+ENV BACKEND_SRC=/app/src
+RUN node scripts/gen-version.js backend && npx tsc
 
 # ---------- Runtime ----------
 FROM node:24-alpine
