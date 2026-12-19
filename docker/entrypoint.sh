@@ -4,7 +4,6 @@
 # 背景：node:24-alpine 镜像内的 node 用户 UID/GID 固定为 1000。
 # 宿主机 ./data 通过 volume 挂载到 /app/data，若宿主属主不是 1000:1000，
 # node 进程启动时 better-sqlite3 会 EACCES 导致容器秒退（"无法升级"）。
-#
 # 此脚本以 root 启动，先修复 /app 与 /app/data 的属主，再 su-exec drop 到 node 执行 CMD。
 # 进程以 node 身份运行，最小特权依旧保留（写 /app/data 之外只读系统）。
 # ------------------------------------------------------------
@@ -17,6 +16,15 @@ elif [ -n "${DB_PATH:-}" ]; then
   DATA_DIR=$(dirname "$DB_PATH")
 else
   DATA_DIR="/app/data"
+fi
+
+# 确保数据目录存在（持久化挂载点通常已存在）。
+mkdir -p "$DATA_DIR" || true
+
+# 非 root 启动时（如 ProductEcho 等平台强制非 root 运行），
+# chown 与 su-exec 降权都无法执行，直接以当前用户运行 CMD。
+if [ "$(id -u)" != "0" ]; then
+  exec "$@"
 fi
 
 # 修复挂载目录的属主。宿主属主本就是 1000:1000 时是空操作，开销可忽略。
@@ -38,5 +46,4 @@ if ! command -v su-exec >/dev/null 2>&1; then
   echo "[entrypoint] FATAL: su-exec not found" >&2
   exit 1
 fi
-
 exec su-exec node "$@"
