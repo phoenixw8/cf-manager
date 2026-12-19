@@ -25,7 +25,6 @@ COPY backend/ ./
 COPY shared/model-pricing.json ./src/data/model-pricing.json
 COPY shared/catalog.schema.json ./src/services/catalog.schema.json
 COPY shared/catalogValidator.ts ./src/services/catalogValidator.ts
-COPY shared/ ./src/shared/
 # gen-version reads the repository-root CHANGELOG.md
 COPY CHANGELOG.md ./CHANGELOG.md
 COPY scripts/gen-version.js ./scripts/gen-version.js
